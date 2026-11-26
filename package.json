@@ -1,0 +1,11 @@
+{
+  "name": "crud-node-clean-architecture",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24.14.0 <25" },
+  "scripts": {
+    "start": "node src/main.js",
+    "test": "node --test"
+  }
+}

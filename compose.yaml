@@ -1,0 +1,54 @@
+x-node-image: &node-image node:24-bookworm-slim
+
+services:
+  init-data:
+    image: *node-image
+    user: "0"
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, FOWNER]
+    security_opt: [no-new-privileges:true]
+    command: ["sh", "-ec", "chown 1000:1000 /data && chmod 0700 /data"]
+    volumes:
+      - type: volume
+        source: sqlite
+        target: /data
+        volume:
+          nocopy: true
+
+  app:
+    image: *node-image
+    depends_on:
+      init-data:
+        condition: service_completed_successfully
+    working_dir: /app
+    user: node
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    command: ["node", "src/main.js"]
+    environment:
+      HOST: 0.0.0.0
+      DB_PATH: /data/products.sqlite
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - type: bind
+        source: .
+        target: /app
+        read_only: true
+      - type: volume
+        source: sqlite
+        target: /data
+        volume:
+          nocopy: true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  sqlite:
